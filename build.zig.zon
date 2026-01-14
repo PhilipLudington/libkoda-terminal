@@ -1,0 +1,18 @@
+.{
+    .name = .libkoda_terminal,
+    .version = "0.1.0",
+    .fingerprint = 0x14154ed1ae095a1,
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "include",
+    },
+    .dependencies = .{
+        .ghostty = .{ .path = "deps/ghostty" },
+        .msdf = .{
+            .url = "https://github.com/PhilipLudington/zig-msdf/archive/refs/heads/main.tar.gz",
+            .hash = "N-V-__8AACYrCgAuFF1NWXaYxTACgminoXfkt7WZOARvkTUS",
+        },
+    },
+}
