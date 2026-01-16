@@ -12,7 +12,7 @@
         .ghostty = .{ .path = "deps/ghostty" },
         .msdf = .{
             .url = "https://github.com/PhilipLudington/zig-msdf/archive/refs/heads/main.tar.gz",
-            .hash = "N-V-__8AACYrCgAuFF1NWXaYxTACgminoXfkt7WZOARvkTUS",
+            .hash = "zig_msdf-0.1.0-1nuB2Vi5BAD7PnhJvDF9CjZS4kn0K4wsh4cvYlq06w-E",
         },
     },
 }
