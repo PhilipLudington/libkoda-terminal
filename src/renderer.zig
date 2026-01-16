@@ -246,9 +246,9 @@ pub const FontAtlas = struct {
                 // Store default glyph info
                 glyphs[i] = .{
                     .uv_x0 = @as(f32, @floatFromInt(atlas_x)) / @as(f32, @floatFromInt(atlas_size)),
-                    .uv_y0 = @as(f32, @floatFromInt(atlas_y + glyph_size)) / @as(f32, @floatFromInt(atlas_size)),
+                    .uv_y0 = @as(f32, @floatFromInt(atlas_y)) / @as(f32, @floatFromInt(atlas_size)),
                     .uv_x1 = @as(f32, @floatFromInt(atlas_x + glyph_size)) / @as(f32, @floatFromInt(atlas_size)),
-                    .uv_y1 = @as(f32, @floatFromInt(atlas_y)) / @as(f32, @floatFromInt(atlas_size)),
+                    .uv_y1 = @as(f32, @floatFromInt(atlas_y + glyph_size)) / @as(f32, @floatFromInt(atlas_size)),
                     .offset_x = 0,
                     .offset_y = 0,
                     .width = @floatFromInt(glyph_size),
@@ -281,12 +281,12 @@ pub const FontAtlas = struct {
             }
 
             // Store glyph info with UV coordinates
-            // Note: Swap uv_y0 and uv_y1 to flip the glyph vertically during rendering
+            // Note: zig-msdf now flips Y internally, so no need to swap here
             glyphs[i] = .{
                 .uv_x0 = @as(f32, @floatFromInt(atlas_x)) / @as(f32, @floatFromInt(atlas_size)),
-                .uv_y0 = @as(f32, @floatFromInt(atlas_y + glyph_size)) / @as(f32, @floatFromInt(atlas_size)), // swapped
+                .uv_y0 = @as(f32, @floatFromInt(atlas_y)) / @as(f32, @floatFromInt(atlas_size)),
                 .uv_x1 = @as(f32, @floatFromInt(atlas_x + glyph_size)) / @as(f32, @floatFromInt(atlas_size)),
-                .uv_y1 = @as(f32, @floatFromInt(atlas_y)) / @as(f32, @floatFromInt(atlas_size)), // swapped
+                .uv_y1 = @as(f32, @floatFromInt(atlas_y + glyph_size)) / @as(f32, @floatFromInt(atlas_size)),
                 .offset_x = metrics.bearing_x * glyph_size_f,
                 .offset_y = bottom, // bottom of glyph relative to baseline
                 .width = metrics.width * glyph_size_f,
