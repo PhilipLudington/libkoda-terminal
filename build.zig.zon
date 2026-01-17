@@ -11,7 +11,7 @@
     .dependencies = .{
         .ghostty = .{ .path = "deps/ghostty" },
         .msdf = .{
-            .url = "https://github.com/PhilipLudington/zig-msdf/archive/refs/heads/main.tar.gz",
+            .url = "https://github.com/PhilipLudington/zig-msdf/archive/d992c19a954248d98be47cad35ec5e9e6694ed79.tar.gz",
             .hash = "zig_msdf-0.1.0-1nuB2Vi5BAD7PnhJvDF9CjZS4kn0K4wsh4cvYlq06w-E",
         },
     },

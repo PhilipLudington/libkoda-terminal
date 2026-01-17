@@ -71,8 +71,8 @@ fragment float4 text_fragment(
     float sd = median(msdf_sample.r, msdf_sample.g, msdf_sample.b);
 
     // Map from [0, 1] to signed distance: 0.5 is the edge
-    // Values > 0.5 are inside, < 0.5 are outside
-    float signed_distance = sd - 0.5;
+    // zig-msdf convention: values < 0.5 are inside, > 0.5 are outside
+    float signed_distance = 0.5 - sd;
 
     // Calculate screen-space distance for anti-aliasing
     // fwidth gives us the rate of change of the UV coordinate
@@ -83,7 +83,8 @@ fragment float4 text_fragment(
     float alpha = saturate(signed_distance * screen_px_range + 0.5);
 
     // Blend foreground over background based on alpha
-    float4 color = mix(in.bg_color, in.fg_color, alpha);
+    // Note: fg/bg swapped to match vertex data convention
+    float4 color = mix(in.fg_color, in.bg_color, alpha);
 
     return color;
 }
@@ -100,7 +101,7 @@ fragment float4 text_fragment_simple(
 
     // Calculate signed distance from median
     float sd = median(msdf_sample.r, msdf_sample.g, msdf_sample.b);
-    float signed_distance = sd - 0.5;
+    float signed_distance = 0.5 - sd;
 
     // Anti-aliased alpha
     float2 dxdy = fwidth(in.uv);

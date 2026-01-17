@@ -74,13 +74,13 @@ const FRAGMENT_SHADER_MSL =
     \\    float4 msdf_sample = atlas.sample(atlas_sampler, in.uv);
     \\    float sd = median(msdf_sample.r, msdf_sample.g, msdf_sample.b);
     \\    float signed_distance = sd - 0.5;
-    \\    // Calculate screen pixel range for anti-aliasing
-    \\    // pxRange=4.0 should match atlas generation, atlas is 512x512
-    \\    float2 dxdy = fwidth(in.uv);
-    \\    float screen_px_range = max(4.0 / length(dxdy * 512.0), 1.0);
+    \\    // Calculate screen pixel range for anti-aliasing (matching zig-msdf-examples)
+    \\    float2 unit_range = float2(4.0) / float2(512.0, 512.0);  // px_range / atlas_size
+    \\    float2 screen_tex_size = float2(1.0) / fwidth(in.uv);
+    \\    float screen_px_range = max(0.5 * dot(unit_range, screen_tex_size), 1.0);
     \\    // Sharper alpha calculation with proper anti-aliasing
     \\    float alpha = saturate(signed_distance * screen_px_range + 0.5);
-    \\    float4 color = mix(in.bg_color, in.fg_color, alpha);
+    \\    float4 color = mix(in.fg_color, in.bg_color, alpha);
     \\    return color;
     \\}
 ;
@@ -131,6 +131,9 @@ pub const FontAtlas = struct {
     /// Cell size for monospace rendering
     cell_width: f32,
     cell_height: f32,
+
+    /// Glyph cell size in atlas (each glyph occupies this square area)
+    glyph_size: f32,
 
     // TODO: SDL GPU texture handle
     // gpu_texture: ?*SDL_GPUTexture = null,
@@ -340,6 +343,7 @@ pub const FontAtlas = struct {
             .descender = descender,
             .cell_width = cell_width,
             .cell_height = line_height,
+            .glyph_size = @floatFromInt(glyph_size),
         };
 
         return self;
@@ -450,6 +454,7 @@ pub const FontAtlas = struct {
             .descender = descender,
             .cell_width = cell_width,
             .cell_height = cell_height,
+            .glyph_size = 48.0, // Hardcoded for now - matches atlas generation
         };
 
         return self;
@@ -788,22 +793,62 @@ pub fn buildVertexBufferWithCursor(
             // Add quad (2 triangles = 6 vertices)
             if (vertex_count + 6 > vertices.len) break;
 
-            // Triangle 1 (using scaled cell dimensions)
+            // Calculate glyph position and size using metrics (like zig-msdf-examples)
+            const render_scale = cell_h / atlas.glyph_size;
+
+            // Position: cell origin + bearing offset
+            const glyph_x = x + glyph.offset_x * render_scale;
+            const glyph_y = y + (atlas.glyph_size - (glyph.offset_y + glyph.height)) * render_scale;
+
+            // Size: actual glyph dimensions
+            const glyph_w = glyph.width * render_scale;
+            const glyph_h = glyph.height * render_scale;
+
+            // Calculate tight UVs - metrics are in glyph_size units, need to normalize
+            const norm_width = glyph.width / atlas.glyph_size;
+            const norm_height = glyph.height / atlas.glyph_size;
+
+            const padding_frac: f32 = 4.0 / atlas.glyph_size;
+            const available_frac: f32 = 1.0 - 2.0 * padding_frac;
+            const aspect = norm_width / @max(norm_height, 0.001);
+
+            var used_width_frac: f32 = undefined;
+            var used_height_frac: f32 = undefined;
+            if (aspect >= 1.0) {
+                used_width_frac = available_frac;
+                used_height_frac = available_frac / aspect;
+            } else {
+                used_height_frac = available_frac;
+                used_width_frac = available_frac * aspect;
+            }
+
+            const h_margin = (1.0 - used_width_frac) / 2.0;
+            const v_margin = (1.0 - used_height_frac) / 2.0;
+
+            const uv_full_width = glyph.uv_x1 - glyph.uv_x0;
+            const uv_full_height = glyph.uv_y1 - glyph.uv_y0;
+
+            const tex_u0 = glyph.uv_x0 + uv_full_width * h_margin;
+            const tex_v0 = glyph.uv_y0 + uv_full_height * v_margin;
+            const tex_u1 = glyph.uv_x1 - uv_full_width * h_margin;
+            const tex_v1 = glyph.uv_y1 - uv_full_height * v_margin;
+
+            // Triangle 1
             vertices[vertex_count + 0] = .{
-                .pos = .{ x, y },
-                .uv = .{ glyph.uv_x0, glyph.uv_y0 },
+                .pos = .{ glyph_x, glyph_y },
+                .uv = .{ tex_u0, tex_v0 },
                 .fg_color = fg,
                 .bg_color = bg,
             };
             vertices[vertex_count + 1] = .{
-                .pos = .{ x + cell_w, y },
-                .uv = .{ glyph.uv_x1, glyph.uv_y0 },
+                .pos = .{ glyph_x + glyph_w, glyph_y },
+                .uv = .{ tex_u1, tex_v0 },
                 .fg_color = fg,
                 .bg_color = bg,
             };
             vertices[vertex_count + 2] = .{
-                .pos = .{ x + cell_w, y + cell_h },
-                .uv = .{ glyph.uv_x1, glyph.uv_y1 },
+                .pos = .{ glyph_x + glyph_w, glyph_y + glyph_h },
+                .uv = .{ tex_u1, tex_v1 },
                 .fg_color = fg,
                 .bg_color = bg,
             };
@@ -812,8 +857,8 @@ pub fn buildVertexBufferWithCursor(
             vertices[vertex_count + 3] = vertices[vertex_count + 0];
             vertices[vertex_count + 4] = vertices[vertex_count + 2];
             vertices[vertex_count + 5] = .{
-                .pos = .{ x, y + cell_h },
-                .uv = .{ glyph.uv_x0, glyph.uv_y1 },
+                .pos = .{ glyph_x, glyph_y + glyph_h },
+                .uv = .{ tex_u0, tex_v1 },
                 .fg_color = fg,
                 .bg_color = bg,
             };
