@@ -80,7 +80,7 @@ const FRAGMENT_SHADER_MSL =
     \\    float screen_px_range = max(0.5 * dot(unit_range, screen_tex_size), 1.0);
     \\    // Sharper alpha calculation with proper anti-aliasing
     \\    float alpha = saturate(signed_distance * screen_px_range + 0.5);
-    \\    float4 color = mix(in.fg_color, in.bg_color, alpha);
+    \\    float4 color = mix(in.bg_color, in.fg_color, alpha);
     \\    return color;
     \\}
 ;
@@ -284,7 +284,6 @@ pub const FontAtlas = struct {
             }
 
             // Store glyph info with UV coordinates
-            // Note: zig-msdf now flips Y internally, so no need to swap here
             glyphs[i] = .{
                 .uv_x0 = @as(f32, @floatFromInt(atlas_x)) / @as(f32, @floatFromInt(atlas_size)),
                 .uv_y0 = @as(f32, @floatFromInt(atlas_y)) / @as(f32, @floatFromInt(atlas_size)),
